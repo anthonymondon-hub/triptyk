@@ -72,6 +72,14 @@ final class Jour {
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         prefs(c).edit().putLong("prochain", k.getTimeInMillis()).apply();
         AlarmManager a = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
+        // Si ce téléphone a déjà retenu un réveil, on passe par la voie des réveille-matin, qu'il respecte.
+        if (prefs(c).getBoolean("tardif", false)) {
+            try {
+                a.setAlarmClock(new AlarmManager.AlarmClockInfo(k.getTimeInMillis(), PendingIntent.getActivity(c, 4,
+                        new Intent(c, Principale.class), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE)), p);
+                return;
+            } catch (SecurityException e) { /* on retombe sur le réveil ordinaire */ }
+        }
         try {
             a.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, k.getTimeInMillis(), p);
         } catch (SecurityException e) {

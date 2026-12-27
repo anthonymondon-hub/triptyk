@@ -15,6 +15,7 @@ public class Reveil extends BroadcastReceiver {
             long prevu = Jour.prefs(a).getLong("prochain", t);
             while (prevu > t) prevu -= 86400000L;
             Jour.prefs(a).edit().putLong("matinPrevu", prevu).putLong("matinRecu", t).commit();
+            if (t - prevu > 600000L && t - prevu < 72000000L) Jour.prefs(a).edit().putBoolean("tardif", true).commit();
         }
         Jour.programmer(a);
         final PendingResult r = goAsync();

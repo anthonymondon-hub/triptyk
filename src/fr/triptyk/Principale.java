@@ -82,12 +82,16 @@ public class Principale extends Activity {
                     + Jour.prefs(c).getLong("debut", 0) + ";" + Jour.minute(c) + ";" + (ok ? 1 : 0);
         }
         @JavascriptInterface public String trios() { return Trios.lire(Principale.this); }
+        /** L'appli échappe-t-elle déjà à l'économie de batterie ? */
+        @JavascriptInterface public boolean eveillee() {
+            return ((android.os.PowerManager) getSystemService(POWER_SERVICE)).isIgnoringBatteryOptimizations(getPackageName());
+        }
         @JavascriptInterface public String reveil() { return Jour.bilan(Principale.this); }
         @JavascriptInterface public void tester() { Jour.essayer(Principale.this); }
-        /** Ouvre la liste où l'on exempte une appli de l'économie de batterie. */
+        /** Demande à Android de ne pas endormir l'appli : sinon, certains téléphones retiennent la notification. */
         @JavascriptInterface public void batterie() {
             runOnUiThread(new Runnable() { @Override public void run() {
-                try { startActivity(new Intent("android.settings.IGNORE_BATTERY_OPTIMIZATION_SETTINGS")); }
+                try { startActivity(new Intent("android.settings.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS", Uri.parse("package:" + getPackageName()))); }
                 catch (ActivityNotFoundException e) {
                     startActivity(new Intent("android.settings.APPLICATION_DETAILS_SETTINGS", Uri.parse("package:" + getPackageName())));
                 }
