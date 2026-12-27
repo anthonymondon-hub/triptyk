@@ -8,14 +8,18 @@ Chaque matin, une musique, une peinture, un concept philosophique. Une applicati
 
 ## Installer
 
-[Télécharger Triptyk.apk](https://github.com/anthonymondon-hub/triptyk/releases/latest/download/Triptyk.apk), l'ouvrir sur un téléphone Android (7 ou plus récent) et accepter l'installation. Il n'existe pas de version pour iPhone.
+[Télécharger Triptyk.apk](https://github.com/anthonymondon-hub/triptyk/releases/latest/download/Triptyk.apk), l'ouvrir sur un téléphone Android (7 ou plus récent) et accepter l'installation.
+
+Sur iPhone ou sur ordinateur : [la version web](https://anthonymondon-hub.github.io/triptyk/), sans notification.
 
 ## Organisation
 
 - `assets/index.html` : toute l'interface. S'ouvre aussi dans un navigateur.
 - `assets/trios.json` : les triptyques, un par ligne, dans l'ordre d'envoi. L'application relit ce fichier dans ce dépôt pour recevoir les nouveaux.
 - `src/` : l'écran, le réveil quotidien et le calendrier.
-- `construire.sh` : construit l'APK, sans Gradle.
+- `construire.sh` : construit l'APK, sans Gradle. Il faut la clé de signature, qui n'est pas dans le dépôt.
+- `index.html`, `sw.js`, `manifest.webmanifest`, `web/` : la version web.
+- `outils/images.py` : vérifie que chaque volet a son image.
 
 ## Licences
 

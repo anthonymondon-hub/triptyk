@@ -65,7 +65,7 @@ input{font:500 34px Spectral,serif;color:inherit;background:none;border:0;border
 <header><b id="titre">Triptyk</b><span id="date"></span></header>
 <main id="jour"></main>
 <section class="page" id="tourne" hidden><i></i><p>Tourne ton téléphone<br>pour ouvrir la frise.</p><div class="lk"><button id="ici">L’ouvrir sans tourner l’écran</button></div></section>
-<section class="page" id="favoris" hidden><div id="lf"></div><div id="regl"><label for="h1" class="y">Heure de la notification</label><input id="h1" type="time" required><p class="l" id="perm" hidden>Les notifications sont désactivées. Autorise-les dans les réglages du téléphone, rubrique Applications, Triptyk.</p><p class="l" style="margin-top:28px">Triptyk, une application libre d’Anthony Mondon. Textes rédigés avec une IA : des erreurs sont possibles. Ils sont sous licence Creative Commons BY-SA 4.0. Code sous licence GPL 3. Images : Wikipédia.</p></div></section>
+<section class="page" id="favoris" hidden><div id="lf"></div><div id="regl"><label for="h1" class="y">Heure de la notification</label><input id="h1" type="time" required><div class="lk" id="essais" hidden><button id="tester">Tester la notification</button><button id="batterie">Réglage de la batterie</button></div><p class="l" id="reveil" hidden></p><p class="l" id="ios" hidden>Pour garder Triptyk comme une application : dans le menu du navigateur (« Partager » sur iPhone), choisis « Sur l’écran d’accueil ».</p><p class="l" id="perm" hidden>Les notifications sont désactivées. Autorise-les dans les réglages du téléphone, rubrique Applications, Triptyk.</p><p class="l" style="margin-top:28px">Triptyk, une application libre d’Anthony Mondon. Textes rédigés avec une IA : des erreurs sont possibles. Ils sont sous licence Creative Commons BY-SA 4.0. Code sous licence GPL 3. Images : Wikipédia.</p></div></section>
 <nav><a href="#jour">Aujourd’hui</a><a href="#frise">Frise</a><a href="#favoris">Favoris</a></nav>
 <form id="accueil" hidden><h1>Triptyk</h1><p>Chaque matin, une musique, une peinture, une idée.</p><label for="h0">À quelle heure ?</label><input id="h0" type="time" value="06:00" required><button>Commencer</button></form>
 </div>
@@ -74,8 +74,13 @@ input{font:500 34px Spectral,serif;color:inherit;background:none;border:0;border
 <script>{
 let D=[];const K=['m','p','h'],DEPOT='https://github.com/anthonymondon-hub/triptyk';
 const $=i=>document.getElementById(i),E=s=>String(s).replace(/« /g,'«\u00a0').replace(/ ([»:;!?])/g,'\u00a0$1').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-// Hors d'Android (essai dans un navigateur), le calendrier est simulé.
-const pont=window.Android||(()=>{const g=()=>JSON.parse(localStorage.essai||'null');return{trios:()=>{const x=new XMLHttpRequest;x.open('GET','trios.json',false);x.send();return x.responseText},etat:()=>{const e=g();return e?`1;${e.r||0};${e.d};${e.m};1`:'0;0;0;360;1'},heure:m=>{const e=g()||{d:Math.floor(Date.now()/864e5)};e.m=m;localStorage.essai=JSON.stringify(e);reprise()},paysage(){}}})();
+// Hors d'Android, c'est la version web : le calendrier est tenu dans le navigateur.
+const WEB=!window.Android;let TX='';
+const charger=()=>fetch('trios.json').then(r=>r.text()).then(t=>{TX=t;reprise(true)}).catch(()=>{});
+const pont=window.Android||(()=>{let mem=null;const g=()=>{try{return JSON.parse(localStorage.triptyk||'null')||mem}catch(e){return mem}},p=e=>{mem=e;try{localStorage.triptyk=JSON.stringify(e)}catch(x){}},auj=()=>{const t=new Date;return Math.floor((t-t.getTimezoneOffset()*6e4)/864e5)};
+return{trios:()=>TX,
+etat:()=>{const e=g();if(!e)return'0;0;0;360;1';const t=new Date;let j=auj()-e.d;if(j>0&&t.getHours()*60+t.getMinutes()<e.m)j--;j=Math.max(j,0,e.r||0);if(j!=e.r){e.r=j;p(e)}return`1;${j};${e.d};${e.m};1`},
+heure:m=>{const e=g()||{d:auj()};e.m=m;p(e);reprise()},paysage(o){if(o)go()}}})();
 let N=0,debut=0;
 const jourDe=i=>new Date((debut+i)*864e5).toLocaleDateString('fr-FR',{timeZone:'UTC',weekday:'long',day:'numeric',month:'long'}).replace(' 1 ',' 1er ');
 let fav=[];try{fav=JSON.parse(localStorage.triptykos||'[]')}catch(e){}
@@ -118,7 +123,7 @@ function go(){if($('accueil').hidden==false)return;const h=location.hash.slice(1
 if(a=='jour'){jour(i);$('date').textContent=jourDe(i);$('titre').textContent='Triptyk n° '+(i+1);$('jour').className=o?'un':'';K.forEach(k=>$('v-'+k).classList.toggle('o',k==o))}
 else $('titre').textContent='Triptyk',$('date').textContent=a=='frise'?N+1+(N?' matins':' matin'):'';
 $('jour').hidden=a!='jour';$('favoris').hidden=a!='favoris';if(a=='favoris')favoris();
-if(a!='frise'&&rot){rot=false;pont.paysage(false)}const ouv=a=='frise'&&pay;$('tourne').hidden=a!='frise'||ouv;$('fr').hidden=!ouv;if(ouv)frise();
+if(a!='frise'&&rot){rot=false;pont.paysage(false)}const ouv=a=='frise'&&(pay||WEB&&rot);$('tourne').hidden=a!='frise'||ouv;$('fr').hidden=!ouv;if(ouv)frise();
 document.querySelectorAll('nav a').forEach(x=>x.classList.toggle('on',x.hash=='#'+a&&(a!='jour'||i==N)));$('zoom').hidden=true}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)reprise()});addEventListener('hashchange',go);addEventListener('resize',()=>{if(location.hash=='#frise')go()});
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
@@ -134,9 +139,18 @@ const min=v=>{const [h,m]=v.split(':');return h*60+ +m};
 $('accueil').onsubmit=e=>{e.preventDefault();pont.heure(min($('h0').value));reprise()};
 $('h1').onchange=e=>{if(e.target.value)pont.heure(min(e.target.value))};
 let avant=-1;
-window.reprise=neuf=>{if(neuf||!D.length){D=JSON.parse(pont.trios());D.forEach((d,i)=>K.forEach(k=>Object.assign(d[k],{i0:i,k})));if(neuf)avant=-1}
+window.reprise=neuf=>{if(WEB&&!TX){$('accueil').hidden=pont.etat()[0]=='1';return}
+if(neuf||!D.length){D=JSON.parse(pont.trios());D.forEach((d,i)=>K.forEach(k=>Object.assign(d[k],{i0:i,k})));if(neuf)avant=-1}
 const [ins,r,d,m,ok]=pont.etat().split(';').map(Number);$('accueil').hidden=!!ins;if(!ins)return;
-N=Math.min(r,D.length-1);debut=d;$('h1').value=String(m/60|0).padStart(2,'0')+':'+String(m%60).padStart(2,'0');$('perm').hidden=!!ok;
+N=Math.min(r,D.length-1);debut=d;$('h1').value=String(m/60|0).padStart(2,'0')+':'+String(m%60).padStart(2,'0');$('perm').hidden=!!ok;if(pont.reveil){const t=pont.reveil();$('reveil').textContent=t;$('reveil').hidden=!t}
 if(N!=avant){avant=N;vu=-1;remplir()}go()};
-reprise();if(document.fonts)document.fonts.ready.then(()=>{if(!$('fr').hidden)frise()});
+let avantR=+pont.etat().split(';')[1];
+if(WEB){const w=(r,h)=>{const l=document.createElement('link');l.rel=r;l.href=h;document.head.append(l)};w('manifest','../manifest.webmanifest');w('apple-touch-icon','../web/icone-180.png');w('icon','../web/icone-192.png');
+document.querySelector('label[for=h1]').textContent='Heure du nouveau triptyk';$('ios').hidden=matchMedia('(display-mode:standalone)').matches||!!navigator.standalone;
+if('serviceWorker'in navigator&&location.protocol=='https:')navigator.serviceWorker.register('../sw.js').catch(()=>{});
+setInterval(()=>{const e=pont.etat().split(';');if(+e[0]&&+e[1]>avantR){avantR=+e[1];charger()}},6e4)}
+else if(pont.tester){$('essais').hidden=false;
+$('tester').onclick=()=>{pont.tester();$('reveil').textContent='Verrouille le téléphone et attends deux minutes, sans rouvrir l’appli.';$('reveil').hidden=false};
+$('batterie').onclick=()=>pont.batterie()}
+reprise();if(WEB)charger();if(document.fonts)document.fonts.ready.then(()=>{if(!$('fr').hidden)frise()});
 }</script></body></html>

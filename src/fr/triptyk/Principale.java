@@ -82,6 +82,17 @@ public class Principale extends Activity {
                     + Jour.prefs(c).getLong("debut", 0) + ";" + Jour.minute(c) + ";" + (ok ? 1 : 0);
         }
         @JavascriptInterface public String trios() { return Trios.lire(Principale.this); }
+        @JavascriptInterface public String reveil() { return Jour.bilan(Principale.this); }
+        @JavascriptInterface public void tester() { Jour.essayer(Principale.this); }
+        /** Ouvre la liste où l'on exempte une appli de l'économie de batterie. */
+        @JavascriptInterface public void batterie() {
+            runOnUiThread(new Runnable() { @Override public void run() {
+                try { startActivity(new Intent("android.settings.IGNORE_BATTERY_OPTIMIZATION_SETTINGS")); }
+                catch (ActivityNotFoundException e) {
+                    startActivity(new Intent("android.settings.APPLICATION_DETAILS_SETTINGS", Uri.parse("package:" + getPackageName())));
+                }
+            } });
+        }
         /** Premier lancement, ou changement d'heure. */
         @JavascriptInterface public void heure(int minute) {
             Principale c = Principale.this;

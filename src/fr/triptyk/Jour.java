@@ -20,6 +20,7 @@ import org.json.JSONObject;
 /** Le calendrier de l'appli : le jour 0 est celui de l'installation. */
 final class Jour {
     private static final String CANAL = "matin";
+    static final String ESSAI = "fr.triptyk.ESSAI", MATIN = "fr.triptyk.MATIN";
     private Jour() {}
 
     static SharedPreferences prefs(Context c) { return c.getSharedPreferences("triptyk", Context.MODE_PRIVATE); }
@@ -67,14 +68,52 @@ final class Jour {
         k.set(Calendar.SECOND, 0);
         k.set(Calendar.MILLISECOND, 0);
         if (k.getTimeInMillis() <= System.currentTimeMillis()) k.add(Calendar.DAY_OF_YEAR, 1);
-        PendingIntent p = PendingIntent.getBroadcast(c, 0, new Intent(c, Reveil.class),
+        PendingIntent p = PendingIntent.getBroadcast(c, 0, new Intent(c, Reveil.class).setAction(MATIN),
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        prefs(c).edit().putLong("prochain", k.getTimeInMillis()).apply();
         AlarmManager a = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
         try {
             a.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, k.getTimeInMillis(), p);
         } catch (SecurityException e) {
             a.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, k.getTimeInMillis(), p);
         }
+    }
+
+    /** Essai : une notification dans une minute, par le même chemin que celle du matin. */
+    static void essayer(Context c) {
+        long t = System.currentTimeMillis() + 60000;
+        prefs(c).edit().putLong("essai", t).putLong("essaiRecu", 0).commit();
+        PendingIntent p = PendingIntent.getBroadcast(c, 2, new Intent(c, Reveil.class).setAction(ESSAI),
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        AlarmManager a = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
+        try {
+            a.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, t, p);
+        } catch (SecurityException e) {
+            a.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, t, p);
+        }
+    }
+
+    static void recevoirEssai(Context c) {
+        long t = System.currentTimeMillis(), prevu = prefs(c).getLong("essai", t);
+        prefs(c).edit().putLong("essaiRecu", t).commit();
+        if (!permises(c)) return;
+        NotificationManager n = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
+        n.notify(2, constructeur(c, n).setSmallIcon(R.drawable.notif).setContentTitle("Essai de Triptyk")
+                .setContentText("Prévue à " + heure(prevu) + ", reçue à " + heure(t)).setAutoCancel(true)
+                .setContentIntent(PendingIntent.getActivity(c, 3, new Intent(c, Principale.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                        PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE)).build());
+    }
+
+    static String heure(long t) { return new java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.FRANCE).format(new java.util.Date(t)); }
+
+    /** Ce que le téléphone a fait des derniers réveils, en clair. */
+    static String bilan(Context c) {
+        SharedPreferences p = prefs(c);
+        StringBuilder s = new StringBuilder();
+        long e = p.getLong("essai", 0), r = p.getLong("essaiRecu", 0), m = p.getLong("matinRecu", 0);
+        if (e > 0) s.append("Essai prévu à ").append(heure(e)).append(r > 0 ? ", reçu à " + heure(r) + ". " : ", pas encore reçu. ");
+        if (m > 0) s.append("Dernier matin prévu à ").append(heure(p.getLong("matinPrevu", m))).append(", reçu à ").append(heure(m)).append(".");
+        return s.toString();
     }
 
     /** Envoie la notification du matin en cours, une seule fois. */
